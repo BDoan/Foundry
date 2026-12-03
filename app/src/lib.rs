@@ -9,10 +9,12 @@
 //! and a panel with the build, screen and fold information. Editing arrives in M1
 //! (docs/ROADMAP.md); nothing on screen pretends to edit yet.
 //!
-//! Modules: `level_view` (document -> meshes), `panel` (build and diagnostics panel).
+//! Modules: `level_view` (document -> meshes), `panel` (build and diagnostics panel), `quiet`
+//! (switches off Kiln's music, wind and button clicks: an editor makes no noise).
 
 mod level_view;
 mod panel;
+mod quiet;
 
 use bevy::prelude::*;
 use foundry_core::Level;
@@ -35,7 +37,7 @@ impl Plugin for FoundryPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(BuildVersion(kiln::build_version!()))
             .insert_resource(EditorDocument { level: foundry_core::sample::test_yard() })
-            .add_plugins((level_view::LevelViewPlugin, panel::PanelPlugin))
+            .add_plugins((level_view::LevelViewPlugin, panel::PanelPlugin, quiet::QuietPlugin))
             .add_systems(Startup, capture_shots);
     }
 }

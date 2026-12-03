@@ -27,4 +27,4 @@ writes `shots/overview.png` and `shots/room.png`. Screenshots don't replace the 
 Every milestone and spike has a numbered checklist in HANDOFF. Record PASS/FAIL there with the
 build number shown on the panel. Things only the phone can confirm: fold/unfold and resume
 survival, keyboard behaviour on both screens, gizmo accuracy with fingers, idle heat and battery,
-process-death recovery, Obtainium updates.
+process-death recovery, a new build installing over the old one.

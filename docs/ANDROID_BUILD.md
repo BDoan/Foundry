@@ -36,7 +36,8 @@ Everything runs on GitHub Actions (`.github/workflows/android.yml`); no computer
 1. Fine-grained token: github.com → Settings → Developer settings → Fine-grained tokens →
    Generate. Repository access: only **Kiln**. Permissions: **Contents: Read-only**.
 2. Foundry → Settings → Secrets and variables → Actions → New secret `KILN_TOKEN` = the token.
-3. Obtainium: add `https://github.com/BDoan/Foundry`, turn on **Include prereleases**.
+3. Nothing to install: each release's notes start with the direct APK link. (Obtainium works
+   too, with **Include prereleases**; the owner installs directly.)
 
 If the token expires, builds fail at "Check out Kiln": make a new token and replace the secret.
 

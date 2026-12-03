@@ -9,11 +9,11 @@ Samsung Galaxy Z Fold 7, and the level editor for the Kiln engine and its games 
 
 ## Install on the phone
 
-1. Install [Obtainium](https://github.com/ImranR98/Obtainium).
-2. Add app → `https://github.com/BDoan/Foundry` → turn on **Include prereleases** → Add.
-3. Install. Obtainium offers every new build after that.
+Download the APK from the newest [release](https://github.com/BDoan/Foundry/releases) (each
+release's notes start with a direct link) and open it. A newer build installs over the old one
+and keeps your projects.
 
-Or download the APK from the newest [release](https://github.com/BDoan/Foundry/releases).
+Obtainium also works: add `https://github.com/BDoan/Foundry` with **Include prereleases** on.
 
 ## How it's built
 
