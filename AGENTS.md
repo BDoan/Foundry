@@ -6,8 +6,8 @@ cover 2520x1080, 120 Hz; **no S Pen**). It's the level editor for the owner's **
 (private, Rust + Bevy 0.20.1) and its games, starting with **Black Fold**, but its documents
 don't depend on Kiln.
 
-The owner has **no computer**. They prompt from the phone, GitHub Actions builds the APK,
-Obtainium installs it, and they test on the Fold. So:
+The owner has **no computer**. They prompt from the phone, GitHub Actions builds the APK, they
+install it from the release's direct link (not Obtainium), and they test on the Fold. So:
 
 - **CI must stay green.** A broken `main` means nothing to test.
 - **Every change must be usable or visible in the next APK.** Vertical slices, not scaffolding.
@@ -26,6 +26,7 @@ crates/foundry-core/   the document: IDs, Level/Entity/Floor/Layer/Project, prim
 app/                   the `foundry` crate: the Android/desktop app (Kiln + Bevy). lib.rs has #[bevy_main]
   src/level_view.rs    document -> Bevy meshes (a view; never the source of truth)
   src/panel.rs         build/diagnostics panel
+  src/quiet.rs         switches off Kiln's music, wind bed and button clicks (an editor is silent)
 android/               Foundry's Gradle project: FoundryActivity extends Kiln's MainActivity
                        (compiled in from ./kiln), Foundry's manifest and icon, Kiln's sideload key
 kiln/                  NOT in git: Kiln checked out (CI) or linked (locally) at the commit in KILN_REV
@@ -73,9 +74,9 @@ cargo test -p foundry --lib          # app unit tests (needs the Linux deps in d
 ## Git and releases
 
 - Owner, 2026-12-03: **merge when CI passes.** Push a branch, open a PR, merge it yourself once
-  green; each green `main` build becomes a pre-release Obtainium installs. Revert broken builds.
+  green; each green `main` build becomes a pre-release with a direct APK link. Revert broken builds.
 - Milestone tags (`m0`, `m1`, ...) publish full releases.
 - Every release: give the owner the direct APK link,
   `https://github.com/BDoan/Foundry/releases/download/foundry-v0.1.<run>/foundry-0.1.<run>.apk`
   (check the tag exists first: `git ls-remote origin`).
-- Small, focused commits with clear messages (the owner reads them in Obtainium).
+- Small, focused commits with clear messages (the owner reads them on GitHub).

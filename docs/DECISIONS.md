@@ -29,6 +29,15 @@ follow-ups. In short:
 | 16 | Stylus | Dropped: the owner's Fold 7 (latest One UI) has no S Pen support. Bluetooth mouse/keyboard: best effort. |
 | 17 | Pace | Daily sessions (5+ a week), each ending in an APK to test. |
 
+## 2026-12-03: after the first device test (0.1.5)
+
+- **No sound.** "The music and sounds are unnecessary." Foundry switches off Kiln's music pad,
+  wind bed and button clicks at startup (`app/src/quiet.rs`). Closing Bevy's audio output
+  altogether waits for S4's editor plugin set.
+- **Direct installs.** "I installed 0.1.5 directly. I don't use Obtainium." Releases keep working
+  with Obtainium, but every release message gives the direct APK link, and update tests mean
+  installing the new APK over the old one.
+
 ## 2026-12-03: M0a technical choices (Claude)
 
 - **Kiln revision: `bd7afc1`**, the commit Black Fold pins. Levels authored in Foundry then draw
