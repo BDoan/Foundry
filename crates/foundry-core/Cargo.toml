@@ -1,0 +1,13 @@
+[package]
+name = "foundry-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Foundry's editable scene document: projects, levels, entities, primitives and their meshes. No Bevy, no Kiln."
+
+[dependencies]
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }

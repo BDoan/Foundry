@@ -1,0 +1,12 @@
+# Same versions as Kiln's wrapper (they match Bevy 0.20.1's own Android example).
+[versions]
+agp = "8.4.0"
+appcompat = "1.6.1"
+gamesActivity = "4.4.0" # Must be compatible with the `android-activity` crate Bevy uses.
+
+[libraries]
+appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+games-activity = { group = "androidx.games", name = "games-activity", version.ref = "gamesActivity" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

@@ -1,0 +1,20 @@
+[package]
+name = "foundry"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Foundry: a touch-first 3D level editor for the Galaxy Z Fold 7, on the Kiln engine."
+
+[lib]
+# cdylib = the libfoundry.so the Android APK loads; lib = used by main.rs on desktop.
+crate-type = ["lib", "cdylib"]
+
+[[bin]]
+name = "foundry"
+path = "src/main.rs"
+
+[dependencies]
+bevy = { workspace = true }
+kiln = { workspace = true }
+foundry-core = { workspace = true }

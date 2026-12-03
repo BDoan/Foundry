@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foundry: an amber graybox cube. 108x108 adaptive canvas, art inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F2B45A"
+        android:pathData="M54,30 L75,42 L54,54 L33,42 Z" />
+    <path
+        android:fillColor="#E8A13A"
+        android:pathData="M33,42 L54,54 L54,78 L33,66 Z" />
+    <path
+        android:fillColor="#A86B22"
+        android:pathData="M54,54 L75,42 L75,66 L54,78 Z" />
+</vector>

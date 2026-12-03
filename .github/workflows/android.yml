@@ -1,0 +1,194 @@
+# Foundry: a signed arm64 APK for the Galaxy Z Fold 7.
+#
+# * Push to main that changes the app -> pre-release "foundry-v0.1.<run>" with the APK
+#   (Obtainium with "Include prereleases" picks it up; the notes start with the direct link).
+# * Push of a milestone tag (m0, m1, ...) -> a full release, marked latest.
+# * Pull requests -> an APK artifact (7 days), no release.
+# * Manual run -> Actions tab -> "Android APK" -> Run workflow.
+#
+# Kiln (the engine, private) is checked out at ./kiln at the commit in KILN_REV with the
+# KILN_TOKEN secret (fine-grained, Kiln only, Contents read-only). Foundry's Cargo.toml uses it by
+# path; Foundry's own Gradle project (android/) packages the app, borrowing Kiln's MainActivity
+# and sideload key. Nothing is ever written to Kiln. This repo is public: Rust messages use the
+# short format so Kiln's source lines never appear in the logs.
+#
+# On failure the last log lines go to the `ci-logs` branch.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["m*"]
+    paths: ["app/**", "crates/**", "android/**", "assets/**", "Cargo.toml", "Cargo.lock", "KILN_REV", "docs/RELEASE_NOTES.md", ".github/workflows/android.yml"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "tools/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  NAME: foundry
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: kiln_rev
+        run: echo "rev=$(tr -d '[:space:]' < KILN_REV)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out Kiln
+        uses: actions/checkout@v4
+        with:
+          repository: BDoan/Kiln
+          ref: ${{ steps.kiln_rev.outputs.rev }}
+          token: ${{ secrets.KILN_TOKEN }}
+          path: kiln
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: android/**/*.gradle*
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-foundry
+          cache-on-failure: true
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Build native library (arm64-v8a)
+        run: |
+          set -o pipefail
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          # Shown on Foundry's panel and Kiln's HUD, so a screenshot says which APK it was.
+          export KILN_VERSION="0.1.${{ github.run_number }}"
+          export FOUNDRY_KILN_REV="${{ steps.kiln_rev.outputs.rev }}"
+          export FOUNDRY_COMMIT="${{ github.sha }}"
+          cargo ndk -t arm64-v8a -P 31 -o android/app/src/main/jniLibs build --release --lib -p foundry --message-format=short 2>&1 | tee build-rust.log
+          # Strip the APK's copy; keep the unstripped one (gzipped) on the release for crash addresses.
+          SO="android/app/src/main/jniLibs/arm64-v8a/libfoundry.so"
+          STRIP="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          mkdir -p dist
+          if [ -f "$SO" ] && [ -x "$STRIP" ]; then
+            gzip -6 -c "$SO" > "dist/${NAME}-0.1.${{ github.run_number }}-symbols.so.gz"
+            "$STRIP" --strip-all "$SO"
+          else
+            echo "::warning::Library not stripped (missing $SO or $STRIP)"
+          fi
+          ls -la android/app/src/main/jniLibs/arm64-v8a/ dist/
+
+      - name: Package APK
+        run: |
+          set -o pipefail
+          cd android
+          chmod +x gradlew
+          ok=0
+          for attempt in 1 2 3 4; do
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then refresh="--refresh-dependencies"; fi
+            if ./gradlew --no-daemon assembleRelease $refresh \
+                -PkilnDir="$GITHUB_WORKSPACE/kiln" \
+                -PversionCode="${{ github.run_number }}" \
+                -PversionName="0.1.${{ github.run_number }}" 2>&1 | tee -a "$GITHUB_WORKSPACE/build-gradle.log"; then
+              ok=1
+              break
+            fi
+            echo "Gradle attempt $attempt failed; retrying in $((attempt * 45)) s"
+            sleep $((attempt * 45))
+          done
+          [ "$ok" = 1 ] || exit 1
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/${NAME}-0.1.${{ github.run_number }}.apk"
+          ls -la "$GITHUB_WORKSPACE/dist"
+
+      - name: Verify APK (signature, native library, package)
+        run: |
+          set -o pipefail
+          APK="dist/${NAME}-0.1.${{ github.run_number }}.apk"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs "$APK" | tee verify.log
+          unzip -l "$APK" | grep -q "lib/arm64-v8a/libfoundry.so" || { echo "::error::libfoundry.so missing from the APK"; exit 1; }
+          "$BT/aapt2" dump badging "$APK" | head -3 | tee -a verify.log
+          "$BT/aapt2" dump badging "$APK" | grep -q "package: name='com.bdoan.foundry'" || { echo "::error::wrong package id"; exit 1; }
+
+      # Pull requests only: a push publishes a release with the APK. Never fails the job.
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        with:
+          name: foundry-apk
+          path: dist/*.apk
+          retention-days: 7
+
+      - name: Publish release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          REPO="${{ github.repository }}"
+          VERSION="0.1.${{ github.run_number }}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"; KIND="--latest"; TITLE="Foundry ${VERSION} (${TAG})"
+          else
+            TAG="${NAME}-v${VERSION}"; KIND="--prerelease"; TITLE="Foundry ${VERSION}"
+          fi
+          APK_URL="https://github.com/${REPO}/releases/download/${TAG}/${NAME}-${VERSION}.apk"
+          {
+            printf '**Download:** %s\n\nBuilt from %s on Kiln %s.\n\n' "$APK_URL" "${{ github.sha }}" "$(cat KILN_REV)"
+            [ -f docs/RELEASE_NOTES.md ] && cat docs/RELEASE_NOTES.md
+          } > notes.md
+          for attempt in 1 2 3 4 5 6; do
+            if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+              gh release upload "$TAG" dist/* --repo "$REPO" --clobber && exit 0
+            else
+              gh release create "$TAG" dist/* --repo "$REPO" --target "${{ github.sha }}" \
+                --title "$TITLE" --notes-file notes.md $KIND && exit 0
+            fi
+            echo "Release attempt $attempt failed; retrying in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
+          exit 1
+
+      - name: Publish failure logs to the ci-logs branch
+        if: failure()
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          mkdir -p /tmp/ci-logs
+          for f in build-rust.log build-gradle.log verify.log; do
+            [ -f "$f" ] && tail -n 400 "$f" > "/tmp/ci-logs/$f"
+          done
+          cd /tmp/ci-logs
+          {
+            echo "# ${{ github.workflow }} #${{ github.run_number }} failed"
+            echo "Commit: ${{ github.sha }}"
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo "## Step outcomes"
+            echo '```json'
+            echo "$STEPS_JSON"
+            echo '```'
+          } > README.md
+          git init -q -b ci-logs
+          git config user.name "foundry-ci"
+          git config user.email "foundry-ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CI failure logs: ${{ github.workflow }} #${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs

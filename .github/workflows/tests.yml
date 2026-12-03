@@ -1,0 +1,55 @@
+# Every push and PR: foundry-core's tests (document, IDs, save/load, primitives, meshes) on
+# Linux. foundry-core has no Bevy or Kiln, so this needs no secret and takes about a minute.
+# The app crate is compiled for Android by android.yml. On failure the log goes to the
+# `ci-logs-tests` branch.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", ".github/workflows/tests.yml"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "tools/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: tests-core
+          cache-on-failure: true
+      # Kiln isn't checked out here (no secret needed), so drop the app from the workspace for this
+      # run only: the app member needs ./kiln to resolve. Nothing is committed back.
+      - run: |
+          sed -i 's|members = \["crates/foundry-core", "app"\]|members = ["crates/foundry-core"]|' Cargo.toml
+          grep -q 'members = \["crates/foundry-core"\]' Cargo.toml
+          cargo test -p foundry-core 2>&1 | tee test.log
+        shell: bash -o pipefail {0}
+      - name: Publish failure log to the ci-logs-tests branch
+        if: failure()
+        run: |
+          mkdir -p /tmp/ci-logs && [ -f test.log ] && tail -n 400 test.log > /tmp/ci-logs/test.log
+          cd /tmp/ci-logs
+          printf '# Tests #%s failed\nCommit: %s\n' "${{ github.run_number }}" "${{ github.sha }}" > README.md
+          git init -q -b ci-logs-tests
+          git config user.name "foundry-ci"
+          git config user.email "foundry-ci@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Test failure log #${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs-tests

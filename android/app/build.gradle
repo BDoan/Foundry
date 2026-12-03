@@ -1,0 +1,75 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+// Kiln (private) is checked out beside Foundry, at ../kiln from the repo root (CI does this at
+// the commit in KILN_REV). Foundry borrows two things from it, read-only:
+//   * Kiln's MainActivity.java (the Java half of kiln::text_input, frame pacing and speech),
+//     compiled in here; Foundry's own FoundryActivity extends it.
+//   * Kiln's sideload signing key, so updates install over the previous build and Obtainium
+//     keeps working. The key file lives only in the private Kiln repo.
+def kilnDir = file(project.findProperty("kilnDir") ?: "../../kiln")
+def foundryVersionCode = (project.findProperty("versionCode") ?: "1").toInteger()
+def foundryVersionName = project.findProperty("versionName") ?: "0.1.${foundryVersionCode}"
+
+android {
+    // Kiln's MainActivity reads com.bdoan.kiln.BuildConfig, so the generated classes keep
+    // Kiln's namespace; the app itself is com.bdoan.foundry.
+    namespace 'com.bdoan.kiln'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.bdoan.foundry"
+        minSdk 31
+        targetSdk 34
+        versionCode foundryVersionCode
+        versionName foundryVersionName
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        // The Rust library (libfoundry.so) that GameActivity and MainActivity load.
+        buildConfigField "String", "KILN_LIB", "\"foundry\""
+    }
+
+    signingConfigs {
+        sideload {
+            storeFile new File(kilnDir, "android/kiln-sideload.keystore")
+            storePassword "kiln-sideload"
+            keyAlias "kiln"
+            keyPassword "kiln-sideload"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sideload
+        }
+        debug {
+            signingConfig signingConfigs.sideload
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    buildFeatures {
+        prefab true
+        buildConfig true
+    }
+    sourceSets {
+        main {
+            java.srcDirs += new File(kilnDir, "android/app/src/main/java")
+        }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging false
+        }
+    }
+}
+
+dependencies {
+    implementation libs.appcompat
+    implementation libs.games.activity
+}

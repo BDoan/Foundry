@@ -1,0 +1,5 @@
+// Foundry's Android wrapper. Same tool versions as Kiln's (Bevy 0.20.1's own Android example),
+// plus Foundry's own activity, manifest and icon. See docs/ANDROID_BUILD.md.
+plugins {
+    alias(libs.plugins.android.application) apply false
+}

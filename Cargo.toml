@@ -1,0 +1,43 @@
+[workspace]
+resolver = "3"
+members = ["crates/foundry-core", "app"]
+# Kiln (the owner's private engine) is checked out at ./kiln by CI, at the commit in KILN_REV.
+# Foundry only builds against it; nothing is ever written to Kiln from here.
+exclude = ["kiln"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+foundry-core = { path = "crates/foundry-core" }
+# Pinned to Kiln's own Bevy (Kiln's workspace pins it; keep the two the same).
+bevy = { version = "=0.20.1", default-features = true, features = ["wav", "mp3", "jpeg", "android-game-activity"] }
+kiln = { path = "kiln/crates/kiln" }
+# foundry-core stays free of Bevy and Kiln. These are the versions Bevy 0.20.1 already uses,
+# so the app compiles nothing twice.
+glam = { version = "0.33", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# Same profiles as Kiln's workspace, so builds behave the same.
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3
+
+# The APK's profile. No LTO: it roughly doubles CI link time for a few % CPU.
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+strip = "debuginfo"
+
+# Fast-to-build optimised profile for CI screenshots.
+[profile.capture]
+inherits = "release"
+lto = false
+codegen-units = 64
+strip = "none"
