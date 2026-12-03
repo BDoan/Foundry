@@ -27,8 +27,15 @@ AGENTS.md. The plan is docs/ROADMAP.md; decisions are docs/DECISIONS.md._
      ARCHITECTURE, PROJECT_FORMAT, ANDROID_BUILD, TESTING, ENGINE_INTEGRATION,
      BLACK_FOLD_INTEGRATION, RELEASE_NOTES. COMMANDS, PERFORMANCE and USER_GUIDE arrive with
      their features (M1 / S4 / M1).
-- **Owner setup asked for** (status in "Open issues"): `KILN_TOKEN` secret (fine-grained,
-  Kiln only, Contents read-only), make Foundry public, Obtainium with "Include prereleases".
+- **Owner setup done** (2026-12-03): `KILN_TOKEN` secret (fine-grained, Kiln only, Contents
+  read-only) added, Foundry made public. Obtainium entry: asked for, not yet confirmed.
+- **Released:** `foundry-v0.1.3` (first APK; panel separators showed as empty boxes) and
+  `foundry-v0.1.5` (PR #1: plain ASCII panel). APK ~95 MB (Black Fold's is ~100 MB: normal for
+  Kiln apps). CI: APK build ~12–14 min, core tests ~1 min.
+- **Checked here:** 19 core tests, 2 app tests (`cargo test -p foundry --lib`), `cargo check`
+  (Kiln compiles warning-free), lavapipe captures `overview` and `room`: the room, doorway,
+  pillars, cover, stairs, ramp and ball draw on the 1 m / 5 m grid with sun shadows; the panel
+  reads cleanly after PR #1.
 - **Next:** confirm the first APK installs via Obtainium and a second build updates over it
   (M0a's exit), then **M0b spike S1 (lifecycle)** with its checklist below.
 
@@ -56,16 +63,13 @@ PASS = no crash, no black screen, camera where it was.
 
 ## Open issues
 
-- **Owner setup pending** at the time of writing: `KILN_TOKEN`, public visibility, Obtainium.
-  Until the secret exists, android.yml fails at "Check out Kiln" (tests.yml doesn't need it).
+- Obtainium install of 0.1.3 and the update to 0.1.5 not yet confirmed by the owner.
 - Bootstrap: the first commit and the CI fix after it went straight to `main` (empty repo, then
   no working build to protect; a PR build would have been cold-cached twice). From now on:
   branch → PR → merge when green.
 - CI run 1 failed at "Check out Kiln" (no secret yet); run 2 (manual) failed because cargo-ndk
   sets its own `--message-format`. Fixed by filtering source lines from the log instead.
 - Not yet seen on the phone: everything (no APK has been installed yet).
-- The app compiles against Kiln locally (`cargo check -p foundry`); its unit tests and a lavapipe
-  capture were not run in session 1 (2-core machine; see TESTING.md for the commands).
 - Kiln's HUD says "KILN 0.1.N" with Foundry's build number (it reads the same `KILN_VERSION`).
   Harmless; S4's editor plugin set decides whether Kiln's HUD stays.
 - The bottom panel sits 28 dp above the screen edge to clear the gesture bar; real insets come
@@ -79,4 +83,5 @@ See docs/ANDROID_BUILD.md ("Checking CI from a Claude session"). Release tags ar
 
 ## Session log
 
-- **1 (2026-12-03):** M0a pipeline (above).
+- **1 (2026-12-03):** M0a pipeline (above). Runs: #1 failed (no secret yet), #2 failed
+  (cargo-ndk vs `--message-format`), #3 released 0.1.3, #4 PR #1, #5 released 0.1.5.

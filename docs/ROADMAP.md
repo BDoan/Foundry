@@ -25,8 +25,8 @@ Legend: `[x]` done and seen on the phone · `[~]` built, waiting for the phone �
 - [~] App: Kiln + overhead camera, the test yard drawn from its document, build/screen panel
 - [~] Android project: FoundryActivity on Kiln's MainActivity, own manifest and icon
 - [~] CI: core tests; APK build, signature/package checks, pre-releases, milestone releases
-- [ ] Owner: `KILN_TOKEN` secret, repo public, Obtainium entry
-- [ ] First APK installed through Obtainium; second build updates over it
+- [x] Owner: `KILN_TOKEN` secret, repo public (2026-12-03)
+- [~] First APK (0.1.3) installed through Obtainium; the next (0.1.5) updates over it
 
 ## M0b — Device experiments (spikes)
 
