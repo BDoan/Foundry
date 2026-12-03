@@ -1,4 +1,5 @@
-//! The build and diagnostics panel along the bottom: which Foundry and Kiln this is, the
+//! The build and diagnostics panel along the bottom (plain ASCII only: Bevy's built-in font has
+//! no middle dot or multiplication sign): which Foundry and Kiln this is, the
 //! screen and fold state, and what this build can do. Touches on it never move the camera
 //! (it's a Kiln `GameButton`, so the camera's gestures skip it).
 
@@ -43,12 +44,12 @@ pub fn version_label(version: Option<&str>) -> String {
 
 fn spawn_panel(mut commands: Commands, version: Res<BuildVersion>, document: Res<EditorDocument>) {
     let build = format!(
-        "{} · Kiln {} · commit {} · Bevy 0.20.1",
+        "{}  |  Kiln {}  |  commit {}  |  Bevy 0.20.1",
         version_label(version.0),
         short(KILN_REV),
         short(COMMIT)
     );
-    let level = format!("Level: {} · {} objects", document.level.name, document.level.entities.len());
+    let level = format!("Level: {}  |  {} objects", document.level.name, document.level.entities.len());
     commands
         .spawn((
             Node {
@@ -70,11 +71,11 @@ fn spawn_panel(mut commands: Commands, version: Res<BuildVersion>, document: Res
             p.spawn(Node { flex_direction: FlexDirection::Row, column_gap: px(10), align_items: AlignItems::Baseline, ..default() })
                 .with_children(|row| {
                     row.spawn(text("FOUNDRY", 20.0, AMBER));
-                    row.spawn(text("Milestone 0 · build pipeline test", 13.0, TEXT_DIM));
+                    row.spawn(text("Milestone 0: build pipeline test", 13.0, TEXT_DIM));
                 });
             p.spawn(text(build, 13.0, TEXT));
             p.spawn(text(level, 13.0, TEXT));
-            p.spawn((ScreenLine, text("Screen: …", 13.0, TEXT)));
+            p.spawn((ScreenLine, text("Screen: ...", 13.0, TEXT)));
             p.spawn(text("View only: drag to pan, pinch to zoom, twist to turn. Editing arrives in M1.", 12.0, TEXT_DIM));
         });
 }
@@ -98,7 +99,7 @@ fn update_screen_line(
         Posture::CoverPortrait => "cover screen, portrait",
     };
     line.0 = format!(
-        "Screen: {:.0}×{:.0} dp ({}×{} px) · {:.2}× · {}",
+        "Screen: {:.0}x{:.0} dp ({}x{} px)  |  scale {:.2}  |  {}",
         window.width(),
         window.height(),
         window.physical_width(),
