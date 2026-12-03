@@ -47,8 +47,8 @@ docs/                  HANDOFF, ROADMAP, DECISIONS, ARCHITECTURE, PROJECT_FORMAT
 ## This repo is public
 
 Kiln is private. Don't paste Kiln source, its docs or its secrets into Foundry's files, commits,
-issues or logs. Describe what Foundry uses from Kiln by module name and behaviour only. CI builds
-use `--message-format=short` so compiler messages never print Kiln's source lines.
+issues or logs. Describe what Foundry uses from Kiln by module name and behaviour only. CI's Rust
+build log drops the source-code lines of compiler messages, so Kiln's code never shows.
 
 ## Code rules
 

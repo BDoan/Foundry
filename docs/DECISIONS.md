@@ -55,7 +55,8 @@ follow-ups. In short:
 - **M0a draws with Kiln's full game setup plus its overhead (RTS) camera.** It's the known-good
   path on the Fold. Spike S4 replaces it with an editor-specific plugin set (render only on
   change, no game HUD buttons) once each piece is understood.
-- **Public logs**: Rust builds print short messages (`--message-format=short`), so Kiln source
-  lines never appear in this public repo's Actions logs.
+- **Public logs**: the Rust build log drops the source-code lines of compiler messages (file,
+  line and message stay), so Kiln's code never appears in this public repo's Actions logs.
+  (`--message-format=short` was the first try; cargo-ndk sets its own format.)
 - **Tests split**: `tests.yml` runs `foundry-core`'s tests with no secret (the app member is left
   out of the workspace for that run); `android.yml` compiles the app.

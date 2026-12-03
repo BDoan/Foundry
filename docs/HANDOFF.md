@@ -58,8 +58,11 @@ PASS = no crash, no black screen, camera where it was.
 
 - **Owner setup pending** at the time of writing: `KILN_TOKEN`, public visibility, Obtainium.
   Until the secret exists, android.yml fails at "Check out Kiln" (tests.yml doesn't need it).
-- First push went straight to `main` (the repo was empty, nothing to open a PR against). From now
-  on: branch → PR → merge when green.
+- Bootstrap: the first commit and the CI fix after it went straight to `main` (empty repo, then
+  no working build to protect; a PR build would have been cold-cached twice). From now on:
+  branch → PR → merge when green.
+- CI run 1 failed at "Check out Kiln" (no secret yet); run 2 (manual) failed because cargo-ndk
+  sets its own `--message-format`. Fixed by filtering source lines from the log instead.
 - Not yet seen on the phone: everything (no APK has been installed yet).
 - The app compiles against Kiln locally (`cargo check -p foundry`); its unit tests and a lavapipe
   capture were not run in session 1 (2-core machine; see TESTING.md for the commands).

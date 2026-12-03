@@ -8,7 +8,8 @@ Everything runs on GitHub Actions (`.github/workflows/android.yml`); no computer
    `KILN_TOKEN` secret (fine-grained token: Kiln only, Contents read-only).
 2. Installs JDK 17 (Temurin), Rust stable with `aarch64-linux-android`, `cargo-ndk`; caches Rust
    (Swatinem/rust-cache) and Gradle.
-3. `cargo ndk -t arm64-v8a -P 31 build --release --lib -p foundry --message-format=short` with
+3. `cargo ndk -t arm64-v8a -P 31 build --release --lib -p foundry` (log filtered: compiler
+   messages keep file, line and text but not source lines, since Kiln is private) with
    `KILN_VERSION=0.1.<run>`, `FOUNDRY_KILN_REV`, `FOUNDRY_COMMIT` stamped in (shown on the panel).
 4. Strips `libfoundry.so` for the APK; keeps the unstripped copy (gzipped) for crash addresses.
 5. `android/gradlew assembleRelease -PkilnDir=… -PversionCode=<run> -PversionName=0.1.<run>`

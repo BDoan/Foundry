@@ -9,8 +9,8 @@
 # Kiln (the engine, private) is checked out at ./kiln at the commit in KILN_REV with the
 # KILN_TOKEN secret (fine-grained, Kiln only, Contents read-only). Foundry's Cargo.toml uses it by
 # path; Foundry's own Gradle project (android/) packages the app, borrowing Kiln's MainActivity
-# and sideload key. Nothing is ever written to Kiln. This repo is public: Rust messages use the
-# short format so Kiln's source lines never appear in the logs.
+# and sideload key. Nothing is ever written to Kiln. This repo is public: the Rust build log drops
+# compiler messages' source lines so Kiln's code never appears in the logs.
 #
 # On failure the last log lines go to the `ci-logs` branch.
 name: Android APK
@@ -82,7 +82,10 @@ jobs:
           export KILN_VERSION="0.1.${{ github.run_number }}"
           export FOUNDRY_KILN_REV="${{ steps.kiln_rev.outputs.rev }}"
           export FOUNDRY_COMMIT="${{ github.sha }}"
-          cargo ndk -t arm64-v8a -P 31 -o android/app/src/main/jniLibs build --release --lib -p foundry --message-format=short 2>&1 | tee build-rust.log
+          # Public logs: drop the source-code lines of compiler messages (Kiln's are private). File,
+          # line and message stay. (cargo-ndk sets its own --message-format, so it can't be short.)
+          cargo ndk -t arm64-v8a -P 31 -o android/app/src/main/jniLibs build --release --lib -p foundry 2>&1 \
+            | sed -u -E '/^[[:space:]]*[0-9]+[[:space:]]*\|/d; /^[[:space:]]*\|/d' | tee build-rust.log
           # Strip the APK's copy; keep the unstripped one (gzipped) on the release for crash addresses.
           SO="android/app/src/main/jniLibs/arm64-v8a/libfoundry.so"
           STRIP="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
