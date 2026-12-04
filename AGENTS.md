@@ -27,6 +27,8 @@ app/                   the `foundry` crate: the Android/desktop app (Kiln + Bevy
   src/level_view.rs    document -> Bevy meshes (a view; never the source of truth)
   src/panel.rs         build/diagnostics panel
   src/quiet.rs         switches off Kiln's music, wind bed and button clicks (an editor is silent)
+  src/shadows.rs       fits the sun's shadow cascades to the ground on screen (Kiln's RTS span is too short
+                       for a camera 3 m from its focus looking across the level)
 android/               Foundry's Gradle project: FoundryActivity extends Kiln's MainActivity
                        (compiled in from ./kiln), Foundry's manifest and icon, Kiln's sideload key
 kiln/                  NOT in git: Kiln checked out (CI) or linked (locally) at the commit in KILN_REV

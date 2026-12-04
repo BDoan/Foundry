@@ -1,6 +1,6 @@
 # Foundry: session handoff
 
-_Last updated: 2026-12-03 HST (session 2: **first device test, editor made silent**). Read this first, then
+_Last updated: 2026-12-03 HST (session 3: **shadows cut off at the top of the screen, fixed**). Read this first, then
 AGENTS.md. The plan is docs/ROADMAP.md; decisions are docs/DECISIONS.md._
 
 ## TL;DR for the next session
@@ -32,6 +32,17 @@ AGENTS.md. The plan is docs/ROADMAP.md; decisions are docs/DECISIONS.md._
   all PASS (results below). They asked for no sound: "The music and sounds are unnecessary."
   New `app/src/quiet.rs` switches off Kiln's music pad, wind bed and button clicks at startup
   (+1 app test). Install docs now lead with the direct APK link.
+- **Session 3 (2026-12-03): shadow cut-off.** The owner's 27 s recording of 0.1.7 (silent build,
+  commit 38d7242): "something at the top of the screen cutting through the shadows when I move the
+  camera". Cause: Kiln's RTS camera sets the sun's cascades for an overhead strategy view (they end
+  at a fixed multiple of the zoom distance, ~14 m at 5 m zoom), but Foundry zooms to 3 m where the
+  view is side-on and the top of the screen shows ground 25 m+ away or the horizon, so every shadow
+  past that line vanished and the line moved with the camera. Not a Kiln bug (right for RTS games),
+  so the fix is Foundry's: new `app/src/shadows.rs` runs after Kiln's camera and fits the span to
+  the ground on screen (near = half the nearest ground in view, sharpest cascade still ends just past
+  the focus, far = 10% past the farthest ground, capped at the preset's shadow distance, 110 m on
+  High; never shorter than Kiln's own). +8 app tests (11 total) and a new capture shot `low`
+  (before/after checked on lavapipe: in 0.1.7's span the ball and boxes 10-15 m away had no shadows).
 - **Owner setup done** (2026-12-03): `KILN_TOKEN` secret (fine-grained, Kiln only, Contents
   read-only) added, Foundry made public. No Obtainium: the owner installs each APK directly.
 - **Released:** `foundry-v0.1.3` (first APK; panel separators showed as empty boxes) and
@@ -41,8 +52,9 @@ AGENTS.md. The plan is docs/ROADMAP.md; decisions are docs/DECISIONS.md._
   (Kiln compiles warning-free), lavapipe captures `overview` and `room`: the room, doorway,
   pillars, cover, stairs, ramp and ball draw on the 1 m / 5 m grid with sun shadows; the panel
   reads cleanly after PR #1.
-- **Next:** the owner installs the silent build over 0.1.5 (M0a's exit: it installs as an update,
-  the app opens, no sound), then **M0b spike S1 (lifecycle)** with its checklist below.
+- **Next:** the owner checks the shadow fix (checklist below). The 0.1.7 video shows the silent
+  build running; whether it installed as an update over 0.1.5 (M0a's exit) is still to confirm.
+  Then **M0b spike S1 (lifecycle)** with its checklist below.
 
 ## Device checklists
 
@@ -76,6 +88,15 @@ editor camera replaces it).
    (tap ALL/VS60/HIGH too: no click).
 Record: build number, PASS/FAIL per step.
 
+### Shadow fix (owner)
+
+1. Install the new build over 0.1.7.
+2. Pinch in all the way (the view tips toward the horizon) and pan and twist around the yard.
+   Expect: the walls, boxes, ball, ramp and stairs keep their shadows out to the far side of the
+   yard; no line sweeping across the top of the screen.
+3. Pinch all the way out and back in: shadows stay put (no flicker as the zoom changes).
+Record: build number, PASS/FAIL per step; a short recording if anything still cuts.
+
 ### S1: lifecycle (next session builds what it needs, if anything)
 
 1. Home and back, 20 times quickly.
@@ -88,6 +109,11 @@ PASS = no crash, no black screen, camera where it was.
 
 ## Open issues
 
+- Shadow edges near the focus show a small stair-step (two offset edges) in the 0.1.7 video:
+  probably shadow-map texels and the blend between two cascades. Cosmetic; S4 (editor render settings)
+  decides the editor's shadow quality.
+- The fitted shadow span assumes nothing visible lies below the ground under the camera. Basements
+  (M2 floors) will need the lowest floor's height in `shadows.rs`.
 - An update installing over a previous build is not yet seen on the phone (0.1.5 was a fresh
   install).
 - Bevy's audio output stays open (silent) because Kiln adds its audio plugins unconditionally;
@@ -116,3 +142,6 @@ See docs/ANDROID_BUILD.md ("Checking CI from a Claude session"). Release tags ar
 - **2 (2026-12-03):** first device test of 0.1.5 (screen recording + answers): all PASS. Owner
   doesn't use Obtainium (docs updated). Editor made silent (`quiet.rs`). Local build needs
   Rust >= 1.97.1 (Bevy 0.20.1's minimum; CI's `stable` is newer).
+- **3 (2026-12-03):** owner's 0.1.7 video: shadows cut off along a moving line at the top of the
+  screen. Kiln's RTS shadow span is too short for the editor's close, side-on view; `shadows.rs`
+  fits the span to what's on screen. 11 app + 19 core tests pass; lavapipe before/after captures.
